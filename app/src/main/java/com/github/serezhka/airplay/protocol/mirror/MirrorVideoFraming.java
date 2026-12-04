@@ -34,15 +34,21 @@ public final class MirrorVideoFraming {
                 continue;
             }
             int j = start;
+            boolean found = false;
             while (j + 3 <= annexB.length) {
                 if (j + 4 <= annexB.length
                         && annexB[j] == 0 && annexB[j + 1] == 0 && annexB[j + 2] == 0 && annexB[j + 3] == 1) {
+                    found = true;
                     break;
                 }
                 if (annexB[j] == 0 && annexB[j + 1] == 0 && annexB[j + 2] == 1) {
+                    found = true;
                     break;
                 }
                 j++;
+            }
+            if (!found) {
+                j = annexB.length; // last NAL runs to the end of the buffer
             }
             byte[] nal = new byte[j - start];
             System.arraycopy(annexB, start, nal, 0, nal.length);

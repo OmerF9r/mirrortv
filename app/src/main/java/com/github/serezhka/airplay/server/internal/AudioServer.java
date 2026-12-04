@@ -23,6 +23,7 @@ public class AudioServer implements Runnable {
     private final FairPlaySession airPlay;
 
     private Thread thread;
+    private volatile java.util.concurrent.CountDownLatch started;
     private Playback airPlayConsumer;
 
     @Getter
@@ -30,11 +31,11 @@ public class AudioServer implements Runnable {
 
     public void start(Playback airPlayConsumer) throws InterruptedException {
         this.airPlayConsumer = airPlayConsumer;
+        started = new java.util.concurrent.CountDownLatch(1);
         thread = new Thread(this);
         thread.start();
-        synchronized (this) {
-            wait();
-        }
+        // Latch instead of wait/notify: the bind can finish before wait() is reached.
+        started.await(15, java.util.concurrent.TimeUnit.SECONDS);
     }
 
     public void stop() {
@@ -67,14 +68,13 @@ public class AudioServer implements Runnable {
             log.info("AirPlay audio server listening on port: {}",
                     port = ((InetSocketAddress) channelFuture.channel().localAddress()).getPort());
 
-            synchronized (this) {
-                this.notify();
-            }
+            started.countDown();
 
             channelFuture.channel().closeFuture().sync();
         } catch (InterruptedException e) {
             log.debug("AirPlay audio server interrupted");
         } finally {
+            if (started != null) started.countDown();
             log.debug("AirPlay audio server stopped");
             workerGroup.shutdownGracefully();
         }

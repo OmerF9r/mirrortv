@@ -34,6 +34,7 @@ public class ControlServer implements Runnable {
     private final Playback airPlayConsumer;
 
     private Thread thread;
+    private volatile java.util.concurrent.CountDownLatch started;
 
     @Getter
     private int port;
@@ -62,10 +63,12 @@ public class ControlServer implements Runnable {
     }
 
     public void start() throws InterruptedException {
-        thread = new Thread(this);
+        started = new java.util.concurrent.CountDownLatch(1);
+        thread = new Thread(this, "airplay-control");
         thread.start();
-        synchronized (this) {
-            wait();
+        // Latch instead of wait/notify: the bind can finish before wait() is reached.
+        if (!started.await(15, java.util.concurrent.TimeUnit.SECONDS) || port == 0) {
+            throw new IllegalStateException("AirPlay control server failed to start");
         }
     }
 
@@ -105,14 +108,15 @@ public class ControlServer implements Runnable {
             log.info("AirPlay control server listening on port: {}",
                     port = ((InetSocketAddress) channelFuture.channel().localAddress()).getPort());
 
-            synchronized (this) {
-                this.notify();
-            }
+            started.countDown();
 
             channelFuture.channel().closeFuture().sync();
         } catch (InterruptedException e) {
-            throw new RuntimeException(e);
+            Thread.currentThread().interrupt();
+        } catch (Exception e) {
+            log.error("AirPlay control server failed", e);
         } finally {
+            if (started != null) started.countDown();
             log.info("AirPlay control server stopped");
             bossGroup.shutdownGracefully();
             workerGroup.shutdownGracefully();
