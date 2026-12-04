@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MirrorTV</string>
+    <string name="tagline">Free, full-resolution screen mirroring for your TV</string>
+    <string name="status_starting">Starting…</string>
+    <string name="status_ready">Ready to mirror</string>
+    <string name="status_connecting">Device connecting…</string>
+    <string name="status_failed">Could not start: %1$s</string>
+    <string name="look_for">This TV appears as</string>
+    <string name="step1">Open Control Center on your iPhone, iPad or Mac</string>
+    <string name="step2">Tap Screen Mirroring</string>
+    <string name="step3">Choose “%1$s”</string>
+    <string name="info_format">%1$s  ·  up to %2$d × %3$d @ %4$d fps  ·  no limits, no watermark</string>
+    <string name="settings">Settings</string>
+    <string name="setting_name">TV name — %1$s</string>
+    <string name="setting_resolution">Max resolution — %1$s</string>
+    <string name="setting_fps">Frame rate — %1$s</string>
+    <string name="setting_name_title">TV name</string>
+    <string name="setting_resolution_title">Max mirroring resolution</string>
+    <string name="setting_fps_title">Frame rate</string>
+    <string name="settings_applied">Saved — receiver restarted</string>
+    <string name="back_to_exit">Press Back again to stop mirroring and exit</string>
+</resources>
