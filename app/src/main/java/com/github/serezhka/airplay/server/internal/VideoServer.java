@@ -72,7 +72,13 @@ public class VideoServer implements Runnable {
                     .childOption(ChannelOption.TCP_NODELAY, true)
                     .childOption(ChannelOption.SO_REUSEADDR, true)
                     .childOption(ChannelOption.SO_KEEPALIVE, true);
-            var channelFuture = serverBootstrap.bind().sync();
+            io.netty.channel.ChannelFuture channelFuture;
+            try {
+                // Standard AirPlay port first (firewall friendly), random port if it is taken.
+                channelFuture = serverBootstrap.bind(new InetSocketAddress(7100)).sync();
+            } catch (Exception busy) {
+                channelFuture = serverBootstrap.bind(new InetSocketAddress(0)).sync();
+            }
 
             log.info("AirPlay video server listening on port: {}",
                     port = ((InetSocketAddress) channelFuture.channel().localAddress()).getPort());

@@ -139,7 +139,16 @@ final class VideoDecoder {
             waitingForKeyFrame = false;
         }
         try {
-            int index = codec.dequeueInputBuffer(20_000);
+            // Wait for the decoder rather than drop: a dropped P-frame means waiting for the
+            // next IDR, and AirPlay senders send those rarely.
+            int index = -1;
+            long deadline = System.nanoTime() + 1_000_000_000L;
+            while (running && codec != null && System.nanoTime() < deadline) {
+                index = codec.dequeueInputBuffer(10_000);
+                if (index >= 0) break;
+                drain();
+            }
+            if (codec == null) return;
             if (index < 0) {
                 Log.w(TAG, "no input buffer, dropping frame");
                 waitingForKeyFrame = true;

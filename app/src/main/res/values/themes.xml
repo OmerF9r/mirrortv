@@ -14,8 +14,8 @@
     </style>
 
     <style name="StepNum">
-        <item name="android:layout_width">44dp</item>
-        <item name="android:layout_height">44dp</item>
+        <item name="android:layout_width">38dp</item>
+        <item name="android:layout_height">38dp</item>
         <item name="android:gravity">center</item>
         <item name="android:background">@drawable/step_circle</item>
         <item name="android:textColor">@color/text</item>
@@ -26,11 +26,12 @@
     <style name="StepText">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:layout_marginTop">14dp</item>
+        <item name="android:layout_marginTop">10dp</item>
         <item name="android:gravity">center</item>
         <item name="android:textColor">@color/text_dim</item>
-        <item name="android:textSize">16sp</item>
-        <item name="android:maxWidth">220dp</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:maxWidth">260dp</item>
+        <item name="android:minLines">2</item>
     </style>
 
     <style name="StepCard">
@@ -42,6 +43,6 @@
         <item name="android:background">@drawable/card</item>
         <item name="android:gravity">center_horizontal</item>
         <item name="android:orientation">vertical</item>
-        <item name="android:padding">22dp</item>
+        <item name="android:padding">16dp</item>
     </style>
 </resources>

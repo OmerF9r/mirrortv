@@ -10,6 +10,8 @@ No subscription, no time limits, no watermark, no resolution cap.
 - Keeps the screen awake for as long as you watch
 - Settings (remote: **Settings** button or the **Menu** key): TV name, max resolution, frame rate
 
+![Idle screen](docs/idle.png)
+
 ## Build
 
 Requirements: JDK 17+ and the Android SDK (API 35).
@@ -49,10 +51,13 @@ Both devices must be on the same network. Keep the app in the foreground while m
 
 ## Notes
 
+- Ports: TCP 7000 (control) and 7100 (mirror video), falling back to random ports if taken; audio uses UDP.
+
 - If the TV doesn't show up, check that your router doesn't block multicast/mDNS between Wi‑Fi and Ethernet,
   and that "client isolation" / guest network is off.
 - "Match TV" resolution asks the sender for your TV's native resolution. iPhones mirror at most at their own screen
   resolution; Macs can send full 4K.
+- If the phone disappears without stopping (Wi-Fi drop, locked), the TV goes back to the idle screen by itself.
 - Video-URL casting (the "AirPlay" button inside video apps, HLS) is disabled — use Screen Mirroring.
 - Protocol implementation: vendored from [serezhka/java-airplay](https://github.com/serezhka/java-airplay)
   (MIT), see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -51,8 +51,27 @@ public class ControlHandler extends ChannelInboundHandlerAdapter {
                 sessionManager, hlsFcupService, hlsSession, airPlayConsumer, responses);
     }
 
+    /** Mirror session set up over this RTSP connection (one ControlHandler per connection). */
+    private Session mirrorSession;
+
     @Override
     public void channelInactive(ChannelHandlerContext ctx) throws Exception {
+        // Sender vanished without TEARDOWN (Wi-Fi drop, phone locked, app killed): stop the
+        // mirror stream so the receiver returns to idle instead of freezing on the last frame.
+        Session mirror = mirrorSession;
+        mirrorSession = null;
+        if (mirror != null && mirror.getVideoServer() != null && mirror.getVideoServer().isRunning()) {
+            log.info("Control connection closed without TEARDOWN, ending mirror session {}", mirror.getId());
+            try {
+                mirror.getVideoServer().stop();
+            } catch (Exception e) {
+                log.debug("Mirror video stop ignored: {}", e.toString());
+            }
+            if (!anySessionHasHls()) {
+                sessionManager.clearScreenMirrorSeen();
+                airPlayConsumer.onPresentationEnded();
+            }
+        }
         for (Session session : sessionManager.allSessions()) {
             var reverse = session.getReverseContexts();
             ChannelHandlerContext eventCtx = reverse.get("event");
@@ -242,6 +261,7 @@ public class ControlHandler extends ChannelInboundHandlerAdapter {
                         Thread.currentThread().interrupt();
                     }
                     session.getVideoServer().start(airPlayConsumer);
+                    mirrorSession = session;
                     log.info("SESSION mode=MIRROR session={} videoPort={}",
                             session.getId(), session.getVideoServer().getPort());
                     var setup = PropertyListUtil.prepareSetupVideoResponse(session.getVideoServer().getPort(),

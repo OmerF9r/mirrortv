@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Point;
+import android.net.ConnectivityManager;
+import android.net.LinkProperties;
+import android.net.Network;
 import android.net.wifi.WifiManager;
 import android.os.Bundle;
 import android.os.Handler;
@@ -35,6 +38,25 @@ public class MainActivity extends Activity implements AirPlayReceiver.Listener {
     private Prefs prefs;
     private AirPlayReceiver receiver;
     private WifiManager.MulticastLock multicastLock;
+    private ConnectivityManager connectivity;
+    private String advertisedIp;
+    private final Runnable restartForNetwork = this::onNetworkChanged;
+    private final ConnectivityManager.NetworkCallback networkCallback = new ConnectivityManager.NetworkCallback() {
+        @Override
+        public void onAvailable(Network network) {
+            scheduleNetworkCheck();
+        }
+
+        @Override
+        public void onLinkPropertiesChanged(Network network, LinkProperties lp) {
+            scheduleNetworkCheck();
+        }
+
+        @Override
+        public void onLost(Network network) {
+            scheduleNetworkCheck();
+        }
+    };
 
     private SurfaceView surfaceView;
     private View idleView;
@@ -101,11 +123,33 @@ public class MainActivity extends Activity implements AirPlayReceiver.Listener {
         startPulse();
         refreshLabels();
         startServer();
+
+        // mDNS is bound to the addresses present at start: re-advertise when Wi-Fi/Ethernet
+        // comes up later (TV booted before the router) or the IP changes.
+        connectivity = getSystemService(ConnectivityManager.class);
+        connectivity.registerDefaultNetworkCallback(networkCallback);
+    }
+
+    private void scheduleNetworkCheck() {
+        ui.removeCallbacks(restartForNetwork);
+        ui.postDelayed(restartForNetwork, 2000);
+    }
+
+    private void onNetworkChanged() {
+        String ip = localIp();
+        if (!ip.equals(advertisedIp)) {
+            startServer();
+        }
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        ui.removeCallbacks(restartForNetwork);
+        try {
+            connectivity.unregisterNetworkCallback(networkCallback);
+        } catch (Exception ignored) {
+        }
         worker.execute(receiver::stop);
         worker.shutdown();
         if (multicastLock != null && multicastLock.isHeld()) multicastLock.release();
@@ -151,7 +195,8 @@ public class MainActivity extends Activity implements AirPlayReceiver.Listener {
         int[] r = resolution();
         int fps = Prefs.FPS[prefs.fpsIndex()];
         String name = prefs.name();
-        infoText.setText(getString(R.string.info_format, localIp(), r[0], r[1], fps));
+        advertisedIp = localIp();
+        infoText.setText(getString(R.string.info_format, advertisedIp, r[0], r[1], fps));
         worker.execute(() -> receiver.start(name, r[0], r[1], fps));
     }
 
@@ -243,7 +288,7 @@ public class MainActivity extends Activity implements AirPlayReceiver.Listener {
         pulse.setScaleX(1f);
         pulse.setScaleY(1f);
         pulse.setAlpha(0.55f);
-        pulse.animate().scaleX(1.6f).scaleY(1.6f).alpha(0f).setDuration(1800)
+        pulse.animate().scaleX(1.45f).scaleY(1.45f).alpha(0f).setDuration(1800)
                 .withEndAction(() -> {
                     if (!isFinishing()) startPulse();
                 }).start();
@@ -359,6 +404,6 @@ public class MainActivity extends Activity implements AirPlayReceiver.Listener {
             }
         } catch (Exception ignored) {
         }
-        return "no network";
+        return "waiting for network";
     }
 }
